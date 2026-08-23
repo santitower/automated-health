@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getSupabaseConfig, hasSupabaseEnv } from "./lib/supabase/config";
 
 const publicPaths = new Set([
+  "/api/cron/supabase-keepalive",
   "/auth/login",
   "/auth/sign-up",
   "/auth/forgot-password",

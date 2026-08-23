@@ -39,6 +39,8 @@ The checked-in Supabase migration is the deployable source for the initial schem
 
 Import this repository into Vercel and push the main branch to deploy the anonymous experience. To enable accounts, add the same two environment variables and update Supabase's Site URL and redirect allow-list to the production domain.
 
+Free Supabase projects can pause after a low-activity week. The Vercel configuration calls `/api/cron/supabase-keepalive` daily and makes three lightweight database reads. Add a random `CRON_SECRET` of at least 16 characters to the Vercel project's **Production** environment before deploying; Vercel automatically sends it to authenticate each cron invocation. The route returns `502` if any probe fails, which makes failures visible in the cron's runtime logs.
+
 ## Local Instacart Playwright agent
 
 The grocery page can hand the reviewed list to the companion in [`instacart-agent`](./instacart-agent). The companion runs only on the user’s computer at `127.0.0.1:4545`, owns a dedicated visible Chromium profile, searches the selected local store, adds best-effort product matches, and stops on the cart page. Checkout and payment always remain manual. The app detects the user’s operating system and links directly to its versioned installer.
