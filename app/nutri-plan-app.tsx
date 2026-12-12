@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Onboarding from "./onboarding";
 import InstacartAgentPanel from "./instacart-agent-panel";
 import {
@@ -21,6 +21,7 @@ import {
 import { approvePlan as persistApprovedPlan, restoreGroceries, savePlanDraft, setGroceryRemoved, setMealSaved } from "./app-actions";
 import { signOut } from "./auth/actions";
 import type { AppUser, PersistedAppState } from "../lib/app-state";
+import { reloadNotice, storageMode, type ReloadStage } from "./reload-notice";
 
 type Page = "today" | "plan" | "groceries" | "progress";
 type Stage = "onboarding" | "review" | "app";
@@ -120,14 +121,17 @@ export default function NutriPlanApp({ initialState, user, persistenceEnabled = 
     setPersistence({ state: "saved" });
   }
 
+  const mode = storageMode({ persistenceEnabled, persistenceWarning, lastSaveFailed: persistence.state === "error" });
+  const note = (at: ReloadStage) => <ReloadNote {...reloadNotice(mode, at)} />;
+
   if (stage === "onboarding") {
-    return <><Onboarding initialProfile={profile ?? undefined} onComplete={finishOnboarding} />{user && <AccountChip user={user} />}<PersistenceToast persistence={persistence} /></>;
+    return <><Onboarding initialProfile={profile ?? undefined} onComplete={finishOnboarding} reloadNote={note("onboarding")} />{user && <AccountChip user={user} />}<PersistenceToast persistence={persistence} /></>;
   }
 
   if (!profile || !targets || plan.length === 0) return null;
 
   if (stage === "review") {
-    return <><PlanReview profile={profile} targets={targets} plan={plan} validation={validatePlan(profile, targets, plan)} persistenceSaving={persistence.state === "saving"} selectedDay={selectedDay} setSelectedDay={setSelectedDay} onMeal={setSelectedMeal} onEdit={editProfile} onRegenerate={regeneratePlan} onApprove={approvePlan} selectedMeal={selectedMeal} closeMeal={() => setSelectedMeal(null)} />{user && <AccountChip user={user} />}<PersistenceToast persistence={persistence} /></>;
+    return <><PlanReview reloadNote={note("review")} profile={profile} targets={targets} plan={plan} validation={validatePlan(profile, targets, plan)} persistenceSaving={persistence.state === "saving"} selectedDay={selectedDay} setSelectedDay={setSelectedDay} onMeal={setSelectedMeal} onEdit={editProfile} onRegenerate={regeneratePlan} onApprove={approvePlan} selectedMeal={selectedMeal} closeMeal={() => setSelectedMeal(null)} />{user && <AccountChip user={user} />}<PersistenceToast persistence={persistence} /></>;
   }
 
   const today = plan.find((item) => item.day === weekdayKey(new Date())) ?? plan[0];
@@ -237,7 +241,7 @@ export default function NutriPlanApp({ initialState, user, persistenceEnabled = 
 
         {page === "groceries" && (
           <section className="page-view">
-            <header className="topbar"><div><span className="eyebrow">FROM APPROVED PLAN · THEN PRODUCT MATCHING</span><h1>Your grocery list.</h1><p className="lede" aria-live="polite">All {groceryCount} items start included. Remove only what you already have.{removedGroceryCount > 0 ? ` ${removedGroceryCount} removed.` : ""}</p></div><span className="total-pill">{includedGroceryCount} included</span></header>
+            <header className="topbar"><div><span className="eyebrow">FROM APPROVED PLAN · THEN PRODUCT MATCHING</span><h1>Your grocery list.</h1>{note("groceries")}<p className="lede" aria-live="polite">All {groceryCount} items start included. Remove only what you already have.{removedGroceryCount > 0 ? ` ${removedGroceryCount} removed.` : ""}</p></div><span className="total-pill">{includedGroceryCount} included</span></header>
             <div className="grocery-layout">
               <div className="grocery-groups">
                 <div className="minimum-notice"><span>↓</span><div><strong>These are minimum recipe requirements—not package recommendations.</strong><p>The shopping agent must choose enough product packages to cover each amount, then optimize total price, unit value, and unnecessary overage.</p></div></div>
@@ -257,14 +261,14 @@ export default function NutriPlanApp({ initialState, user, persistenceEnabled = 
 
         {page === "progress" && (
           <section className="page-view">
-            <header className="topbar compact-topbar"><div><span className="eyebrow">YOUR BASELINE</span><h1>Progress starts with a steady week.</h1><p className="lede">Your starting point is saved. Once weekly check-ins are available, this page will use trends—not single-day changes—to guide adjustments.</p></div><span className="progress-status">Baseline ready</span></header>
+            <header className="topbar compact-topbar"><div><span className="eyebrow">YOUR BASELINE</span><h1>Progress starts with a steady week.</h1><p className="lede">{reloadNotice(mode, "progress").text} Once weekly check-ins are available, this page will use trends—not single-day changes—to guide adjustments.</p></div><span className="progress-status">Baseline ready</span></header>
             <div className="progress-metrics" aria-label="Starting progress metrics">
               <article><span>Starting weight</span><strong>{profile.weightKg.toFixed(1)} kg</strong><small>From your profile</small></article>
               <article><span>Plan target</span><strong>{targets.calories.toLocaleString()} kcal</strong><small>{targets.protein}g protein daily</small></article>
               <article><span>Planned direction</span><strong>{progressDirection(profile, targets)}</strong><small>{targets.method === "psmf" ? "Set by your care plan" : "Conservative estimate"}</small></article>
             </div>
             <div className="progress-layout">
-              <article className="checkin-empty"><div className="checkin-icon">↗</div><span className="eyebrow">WEEKLY CHECK-INS</span><h2>No progress entries yet</h2><p>Complete your approved week first. Future check-ins will combine weight trend, plan adherence, hunger, and energy before suggesting any target change.</p><div className="checkin-timeline" aria-label="Future weekly check-in timeline"><span className="ready"><i>✓</i><b>Baseline</b><small>Saved</small></span><span><i>1</i><b>Week 1</b><small>Next</small></span><span><i>2</i><b>Week 2</b><small>Pending</small></span><span><i>3</i><b>Week 3</b><small>Pending</small></span></div></article>
+              <article className="checkin-empty"><div className="checkin-icon">↗</div><span className="eyebrow">WEEKLY CHECK-INS</span><h2>No progress entries yet</h2><p>Complete your approved week first. Future check-ins will combine weight trend, plan adherence, hunger, and energy before suggesting any target change.</p><div className="checkin-timeline" aria-label="Future weekly check-in timeline"><span className="ready"><i>✓</i><b>Baseline</b><small>{mode === "account" ? "Saved" : "This tab only"}</small></span><span><i>1</i><b>Week 1</b><small>Next</small></span><span><i>2</i><b>Week 2</b><small>Pending</small></span><span><i>3</i><b>Week 3</b><small>Pending</small></span></div></article>
               <aside className="progress-guide"><span className="eyebrow">WHAT WILL INFORM CHANGES</span><h2>A trend, not one number.</h2><p>NutriPlan should only adjust a plan after there is enough context to make the change useful.</p><ul><li><span>↘</span><div><strong>Weight trend</strong><small>Several check-ins, not daily noise</small></div></li><li><span>✓</span><div><strong>Plan consistency</strong><small>How closely the week was followed</small></div></li><li><span>◌</span><div><strong>Hunger and energy</strong><small>How the plan feels in practice</small></div></li></ul><div className="progress-ready"><span>✓</span><div><strong>Week one is ready</strong><small>{plan.length} days · {groceryCount} grocery items</small></div></div></aside>
             </div>
             <div className="safety-note"><span>ⓘ</span><p>NutriPlan uses conservative general-wellness estimates. It does not diagnose conditions or replace guidance from a registered clinician.</p></div>
@@ -276,6 +280,10 @@ export default function NutriPlanApp({ initialState, user, persistenceEnabled = 
       <PersistenceToast persistence={persistence} />
     </main>
   );
+}
+
+function ReloadNote({ text, persists }: { text: string; persists: boolean }) {
+  return <p className={`reload-note ${persists ? "persists" : "temporary"}`} role="note">{text}</p>;
 }
 
 type Persistence = { state: "idle" | "saving" | "saved" | "error"; message?: string };
@@ -290,7 +298,7 @@ function AccountChip({ user }: { user: AppUser }) {
   return <aside className="account-chip"><span>{user.name.slice(0, 2).toUpperCase()}</span><div><strong>{user.name}</strong><small>{user.email}</small></div><form action={signOut}><button type="submit">Sign out</button></form></aside>;
 }
 
-function PlanReview({ profile, targets, plan, validation, persistenceSaving, selectedDay, setSelectedDay, onMeal, onEdit, onRegenerate, onApprove, selectedMeal, closeMeal }: { profile: Profile; targets: Targets; plan: PlanDay[]; validation: ReturnType<typeof validatePlan>; persistenceSaving: boolean; selectedDay: string; setSelectedDay: (day: string) => void; onMeal: (meal: Meal) => void; onEdit: () => void; onRegenerate: () => void; onApprove: () => void; selectedMeal: Meal | null; closeMeal: () => void }) {
+function PlanReview({ reloadNote, profile, targets, plan, validation, persistenceSaving, selectedDay, setSelectedDay, onMeal, onEdit, onRegenerate, onApprove, selectedMeal, closeMeal }: { reloadNote: ReactNode; profile: Profile; targets: Targets; plan: PlanDay[]; validation: ReturnType<typeof validatePlan>; persistenceSaving: boolean; selectedDay: string; setSelectedDay: (day: string) => void; onMeal: (meal: Meal) => void; onEdit: () => void; onRegenerate: () => void; onApprove: () => void; selectedMeal: Meal | null; closeMeal: () => void }) {
   const weeklyAverage = Math.round(plan.reduce((total, item) => total + sum(item.meals, "calories"), 0) / plan.length);
   const averageProtein = Math.round(plan.reduce((total, item) => total + sum(item.meals, "protein"), 0) / plan.length);
   const matchingDays = plan.filter((item) => targets.method === "psmf"
@@ -306,6 +314,7 @@ function PlanReview({ profile, targets, plan, validation, persistenceSaving, sel
       </header>
 
       <section className="review-content">
+        {reloadNote}
         {targets.clinicalSupervisionRequired && <ClinicalNotice targets={targets} />}
         <div className="review-intro">
           <div className="review-heading">

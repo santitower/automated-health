@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   calculateTargets,
   defaultProfile,
@@ -29,7 +29,7 @@ const dietOptions: { label: Diet; emoji: string; description: string }[] = [
 
 type StepId = "goal" | "about" | "height" | "weight" | "pace" | "method" | "activity" | "allergies" | "diet" | "budget" | "summary";
 
-export default function Onboarding({ initialProfile, onComplete }: { initialProfile?: Profile; onComplete: (profile: Profile) => void }) {
+export default function Onboarding({ initialProfile, onComplete, reloadNote }: { initialProfile?: Profile; onComplete: (profile: Profile) => void; reloadNote?: ReactNode }) {
   const [profile, setProfile] = useState<Profile>(initialProfile ?? defaultProfile);
   const [stepIndex, setStepIndex] = useState(0);
   const [heightUnit, setHeightUnit] = useState<"cm" | "in">("cm");
@@ -98,6 +98,7 @@ export default function Onboarding({ initialProfile, onComplete }: { initialProf
           <strong>NutriPlan</strong>
           <span>Profile → plan → groceries</span>
         </header>
+        {reloadNote}
 
         <div className="wizard-progress">
           <div><span>Step {stepIndex + 1} of {steps.length}</span><b>{Math.round(((stepIndex + 1) / steps.length) * 100)}%</b></div>
