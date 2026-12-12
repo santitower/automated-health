@@ -23,7 +23,14 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and complete onboarding. Without Supabase, state lasts for the current browser session. With Supabase configured, create an account and the latest profile, plan, saved meals, and grocery review are restored after sign-in.
+Open [http://localhost:3000](http://localhost:3000) and complete onboarding.
+
+### What survives a reload
+
+- **Without Supabase**, nothing does: every change lives in browser memory only, and a reload starts again from onboarding.
+- **With Supabase configured and signed in**, a reload restores the profile, the latest plan with its seed and stage (draft plans reopen review, approved plans reopen the app), saved meals, and the grocery items removed from that plan.
+- **Always temporary**: the open page, the selected day or meal, and copy or save notices.
+- **Grocery removals** belong to one plan. Regenerating or editing the plan clears them. They are keyed by ingredient, aisle and unit, not quantity, so a removal stays applied when portions change that item's total.
 
 ## Database changes
 

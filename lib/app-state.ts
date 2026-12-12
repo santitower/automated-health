@@ -1,31 +1,9 @@
 import "server-only";
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import type { PlanDay, Profile, Targets } from "../app/planner";
+import { toPersistedAppState } from "./persisted-state";
 
-export type AppStage = "onboarding" | "review" | "app";
-
-export type PersistedAppState = {
-  stage: AppStage;
-  profile: Profile | null;
-  targets: Targets | null;
-  plan: PlanDay[];
-  planSeed: number;
-  planId: string | null;
-  savedMeals: string[];
-  removedGroceries: string[];
-};
-
-export const emptyAppState: PersistedAppState = {
-  stage: "onboarding",
-  profile: null,
-  targets: null,
-  plan: [],
-  planSeed: 0,
-  planId: null,
-  savedMeals: [],
-  removedGroceries: [],
-};
+export { emptyAppState, type AppStage, type PersistedAppState } from "./persisted-state";
 
 export type AppUser = { email: string; name: string };
 
@@ -52,7 +30,7 @@ export async function loadAppState(supabase: SupabaseClient, userId: string, ret
   }
 
   const planRow = planResult.data;
-  let removedGroceries: string[] = [];
+  let groceryRows: { item_key: unknown }[] = [];
   if (planRow?.id) {
     const groceryResult = await supabase.from("grocery_item_states").select("item_key").eq("user_id", userId).eq("plan_id", planRow.id);
     if (groceryResult.error) {
@@ -62,24 +40,11 @@ export async function loadAppState(supabase: SupabaseClient, userId: string, ret
       }
       return { state: null, setupError: groceryResult.error.message };
     }
-    removedGroceries = (groceryResult.data ?? []).map((row) => String(row.item_key));
+    groceryRows = groceryResult.data ?? [];
   }
-
-  const profile = (profileResult.data?.profile ?? planRow?.profile_snapshot ?? null) as Profile | null;
-  const targets = (planRow?.targets_snapshot ?? null) as Targets | null;
-  const plan = (planRow?.plan_snapshot ?? []) as PlanDay[];
 
   return {
     setupError: null,
-    state: {
-      stage: planRow ? (planRow.status === "approved" ? "app" : "review") : "onboarding",
-      profile,
-      targets,
-      plan,
-      planSeed: Number(planRow?.seed ?? 0),
-      planId: planRow?.id ? String(planRow.id) : null,
-      savedMeals: (savedResult.data ?? []).map((row) => String(row.meal_name)),
-      removedGroceries,
-    } satisfies PersistedAppState,
+    state: toPersistedAppState({ profileRow: profileResult.data, planRow, savedRows: savedResult.data ?? [], groceryRows }),
   };
 }

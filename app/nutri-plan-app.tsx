@@ -7,6 +7,7 @@ import {
   budgetLabel,
   buildGroceryHandoff,
   buildGroceryList,
+  summarizeGroceryReview,
   calculateTargets,
   defaultProfile,
   generateMealPlan,
@@ -133,7 +134,9 @@ export default function NutriPlanApp({ initialState, user, persistenceEnabled = 
   const groceries = buildGroceryList(plan);
   const groceryItems = groceries.flatMap((group) => group.items);
   const groceryCount = groceryItems.length;
-  const includedGroceryCount = groceryCount - removedGroceries.length;
+  const groceryReview = summarizeGroceryReview(groceryItems, removedGroceries);
+  const includedGroceryCount = groceryReview.includedCount;
+  const removedGroceryCount = groceryReview.removedCount;
   const groceryHandoff = buildGroceryHandoff(profile, groceryItems, removedGroceries);
   const groceryHandoffJson = JSON.stringify(groceryHandoff, null, 2);
   const navItems: { id: Page; label: string; icon: string }[] = [
@@ -234,11 +237,11 @@ export default function NutriPlanApp({ initialState, user, persistenceEnabled = 
 
         {page === "groceries" && (
           <section className="page-view">
-            <header className="topbar"><div><span className="eyebrow">FROM APPROVED PLAN · THEN PRODUCT MATCHING</span><h1>Your grocery list.</h1><p className="lede" aria-live="polite">All {groceryCount} items start included. Remove only what you already have.{removedGroceries.length > 0 ? ` ${removedGroceries.length} removed.` : ""}</p></div><span className="total-pill">{includedGroceryCount} included</span></header>
+            <header className="topbar"><div><span className="eyebrow">FROM APPROVED PLAN · THEN PRODUCT MATCHING</span><h1>Your grocery list.</h1><p className="lede" aria-live="polite">All {groceryCount} items start included. Remove only what you already have.{removedGroceryCount > 0 ? ` ${removedGroceryCount} removed.` : ""}</p></div><span className="total-pill">{includedGroceryCount} included</span></header>
             <div className="grocery-layout">
               <div className="grocery-groups">
                 <div className="minimum-notice"><span>↓</span><div><strong>These are minimum recipe requirements—not package recommendations.</strong><p>The shopping agent must choose enough product packages to cover each amount, then optimize total price, unit value, and unnecessary overage.</p></div></div>
-                <div className="inventory-summary"><div><span className="eyebrow">QUICK REVIEW</span><strong>{includedGroceryCount} included · {removedGroceries.length} removed</strong></div><button className="text-btn" disabled={removedGroceries.length === 0} onClick={restoreAllGroceries}>Restore all items</button></div>
+                <div className="inventory-summary"><div><span className="eyebrow">QUICK REVIEW</span><strong>{includedGroceryCount} included · {removedGroceryCount} removed</strong></div><button className="text-btn" disabled={removedGroceryCount === 0} onClick={restoreAllGroceries}>Restore all items</button></div>
                 {groceries.map((group) => {
                   const includedInGroup = group.items.filter((item) => !removedGroceries.includes(item.id)).length;
                   return <article className="grocery-group" key={group.group}><div className="group-heading"><h2>{group.group}</h2><span>{includedInGroup} of {group.items.length} included</span></div>{group.items.map((item) => {
@@ -247,7 +250,7 @@ export default function NutriPlanApp({ initialState, user, persistenceEnabled = 
                   })}</article>;
                 })}
               </div>
-              <aside className="retailer-card"><span className="retailer-logo">{includedGroceryCount}</span><div><span className="eyebrow">CART READY</span><h2>{includedGroceryCount === 0 ? "Nothing left to buy" : `${includedGroceryCount} items ready to match`}</h2><p>The private Playwright browser uses this reviewed list, opens Instacart for your sign-in and review, and stops at the cart before checkout.</p></div><div className="readiness"><span>Dietary constraints</span><b>Applied</b><span>Minimum coverage</span><b>Required</b><span>Removed items</span><b>{removedGroceries.length}</b><span>Checkout</span><b className="waiting">You approve</b></div><InstacartAgentPanel items={groceryHandoff.items} /><details className="handoff-tools"><summary>Developer handoff tools</summary><div className="handoff-actions"><button className="copy-handoff" onClick={copyGroceryHandoff}>{copyStatus === "copied" ? "Copied JSON ✓" : "Copy JSON"}</button><button className="download-handoff" onClick={downloadGroceryHandoff}>Download .json</button></div><p className={`copy-status ${copyStatus}`} aria-live="polite">{copyStatus === "error" ? "Clipboard unavailable—use the download instead." : copyStatus === "copied" ? "Handoff JSON copied." : ""}</p><details className="json-preview"><summary>Preview payload</summary><pre>{groceryHandoffJson}</pre></details></details></aside>
+              <aside className="retailer-card"><span className="retailer-logo">{includedGroceryCount}</span><div><span className="eyebrow">CART READY</span><h2>{includedGroceryCount === 0 ? "Nothing left to buy" : `${includedGroceryCount} items ready to match`}</h2><p>The private Playwright browser uses this reviewed list, opens Instacart for your sign-in and review, and stops at the cart before checkout.</p></div><div className="readiness"><span>Dietary constraints</span><b>Applied</b><span>Minimum coverage</span><b>Required</b><span>Removed items</span><b>{removedGroceryCount}</b><span>Checkout</span><b className="waiting">You approve</b></div><InstacartAgentPanel items={groceryHandoff.items} /><details className="handoff-tools"><summary>Developer handoff tools</summary><div className="handoff-actions"><button className="copy-handoff" onClick={copyGroceryHandoff}>{copyStatus === "copied" ? "Copied JSON ✓" : "Copy JSON"}</button><button className="download-handoff" onClick={downloadGroceryHandoff}>Download .json</button></div><p className={`copy-status ${copyStatus}`} aria-live="polite">{copyStatus === "error" ? "Clipboard unavailable—use the download instead." : copyStatus === "copied" ? "Handoff JSON copied." : ""}</p><details className="json-preview"><summary>Preview payload</summary><pre>{groceryHandoffJson}</pre></details></details></aside>
             </div>
           </section>
         )}
