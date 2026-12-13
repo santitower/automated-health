@@ -30,6 +30,8 @@ nav { display:grid; gap:7px; }
 .persistence-toast { position:fixed; right:24px; bottom:22px; z-index:50; max-width:min(420px,calc(100vw - 32px)); margin:0; padding:11px 15px; border:1px solid #bfd2bf; border-radius:99px; color:#244d2d; background:#f0f8ee; box-shadow:0 10px 35px rgba(19,55,30,.14); font-size:10px; font-weight:800; }
 .persistence-toast.saving { color:#665625; border-color:#ddcfaa; background:#fff9e9; }
 .persistence-toast.error { border-radius:12px; color:#873333; border-color:#e4bcbc; background:#fff3f2; }
+.reload-note { margin:10px 0 14px; padding:9px 13px; border:1px solid #ddcfaa; border-radius:12px; color:#665625; background:#fff9e9; font-size:12px; font-weight:700; }
+.reload-note.persists { color:#244d2d; border-color:#bfd2bf; background:#f0f8ee; }
 .account-chip { position:fixed; top:18px; right:20px; z-index:40; display:flex; align-items:center; gap:9px; max-width:min(370px,calc(100vw - 40px)); padding:8px 10px; border:1px solid var(--line); border-radius:14px; color:var(--forest); background:rgba(255,255,255,.94); box-shadow:0 8px 28px rgba(23,58,35,.1); backdrop-filter:blur(10px); }
 .account-chip>span { display:grid; place-items:center; width:31px; height:31px; flex:0 0 auto; border-radius:9px; color:white; background:var(--forest); font-size:9px; font-weight:900; }
 .account-chip>div { display:grid; min-width:0; }

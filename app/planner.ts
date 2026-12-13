@@ -451,6 +451,15 @@ export function validatePlan(profile: Profile, targets: Targets, plan: PlanDay[]
   return { valid: issues.length === 0, issues: [...new Set(issues)] };
 }
 
+// Removals are keyed by grocery item id (category, name, unit), not quantity, so a
+// removal stays applied when a portion change alters that item's total. Ids that
+// are no longer on the list are ignored rather than subtracted from the count.
+export function summarizeGroceryReview(items: GroceryItem[], removedIds: string[]) {
+  const removed = new Set(removedIds);
+  const removedItemIds = items.filter((item) => removed.has(item.id)).map((item) => item.id);
+  return { totalCount: items.length, removedItemIds, removedCount: removedItemIds.length, includedCount: items.length - removedItemIds.length };
+}
+
 export function buildGroceryHandoff(
   profile: Profile,
   items: GroceryItem[],
