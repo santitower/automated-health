@@ -48,14 +48,10 @@ Import this repository into Vercel and push the main branch to deploy the anonym
 
 Free Supabase projects can pause after a low-activity week. The Vercel configuration calls `/api/cron/supabase-keepalive` daily and makes three lightweight database reads. Add a random `CRON_SECRET` of at least 16 characters to the Vercel project's **Production** environment before deploying; Vercel automatically sends it to authenticate each cron invocation. The route returns `502` if any probe fails, which makes failures visible in the cron's runtime logs.
 
-## Local Instacart Playwright agent
+## Instacart store and cart review
 
-The grocery page can hand the reviewed list to the companion in [`instacart-agent`](./instacart-agent). The companion runs only on the user’s computer at `127.0.0.1:4545`, owns a dedicated visible Chromium profile, searches the selected local store, adds best-effort product matches, and stops on the cart page. Checkout and payment always remain manual. The app detects the user’s operating system and links directly to its versioned installer.
+The grocery page uses the integrated [`instacart-agent`](./instacart-agent) companion through authenticated server actions and a private per-user sandbox. Start the private browser, sign in, set your delivery address, then find and check the selected store. Add the reviewed grocery list, inspect the matched and skipped results, and open **Review cart in Instacart** to verify products, sizes, quantities, prices, and dietary suitability. Checkout and payment remain manual.
 
-Each computer needs one approved local installation because a website cannot silently install or launch native software. That installer brings its own private Node.js runtime and Playwright Chromium browser, starts the agent immediately, and configures automatic startup at login. See [`instacart-agent/README.md`](./instacart-agent/README.md) for setup, security boundaries, and development commands.
+The original PR #1 proposed store selection, adding groceries, and displaying matching results through browser requests directly to a local companion. Those capabilities are now provided by `InstacartAgentPanel` and `instacart-sandbox-actions.ts`, with package-quantity matching, authenticated sandbox ownership, restricted egress, private viewer credentials, pause, and disconnect-and-erase. This reconciliation retains that PR's ancestry and review intent without restoring direct frontend `/stores` or `/add` requests, its one-package-per-item assumption, or `NEXT_PUBLIC_INSTACART_AGENT_URL`.
 
-The production frontend origin and local development origins are allowed by default. Override the exact allowlist when self-hosting:
-
-```bash
-ALLOWED_ORIGINS=http://localhost:3000,https://your-app.example npm run serve
-```
+Local installers and loopback endpoints remain development tools, not the production setup path. See the companion README for the current security boundaries. No store search or cart modification happens until the user explicitly starts that workflow; NutriPlan never submits checkout.
