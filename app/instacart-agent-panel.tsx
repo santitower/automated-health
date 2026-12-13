@@ -194,6 +194,7 @@ export default function InstacartAgentPanel({ items }: { items: GroceryHandoff["
               {stores.map((store) => <option key={store.href} value={store.href}>{store.name}</option>)}
             </select>
           </label>
+          <p>Check the store for your delivery address before adding items. After matching, review each result below and open the cart to check products, sizes, quantities, and prices.</p>
           <button className="agent-primary" type="button" onClick={buildCart} disabled={!selectedStore || !items.length || status === "adding"}>
             {status === "adding" ? `Adding ${items.length} items…` : status === "done" ? "Rebuild cart" : `Add ${items.length} items to cart →`}
           </button>
